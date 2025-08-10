@@ -1,0 +1,14 @@
+{
+  "name": "메이플랜드 계산기",
+  "short_name": "MapleCalc",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "description": "메이플랜드 메소 ↔ 현금 ↔ 월드코인 계산기",
+  "icons": [
+    { "src": "icon192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

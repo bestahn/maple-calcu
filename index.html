@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>메이플랜드 계산기</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#ffffff">
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('./service-worker.js')
+          .then(reg => console.log('SW registered:', reg.scope))
+          .catch(err => console.log('SW failed:', err));
+      });
+    }
+  </script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      margin: 0;
+      background-image: url('https://drive.google.com/uc?export=view&id=1NZuHB6kDkPgHCIhVIcbWTMpR6ELCkobD');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+    #splash {
+      position: fixed;
+      inset: 0;
+      background: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+    .container {
+      max-width: 420px;
+      margin: 40px auto;
+      background: rgba(255,255,255,0.88);
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.2);
+    }
+    h2 { text-align: center; }
+    input, button { width: 100%; padding: 10px; margin: 10px 0; font-size: 16px; }
+    .result { font-weight: bold; color: #333; text-align: center; white-space: pre-line; }
+    .label-result { font-size: 14px; color: #555; text-align: right; margin-top: -8px; margin-bottom: 10px; }
+    .footer { text-align: center; font-size: 13px; color: #666; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div id="splash">
+    <img src="icon512.png" alt="로딩 아이콘" style="width:120px;height:120px;margin-bottom:20px;" />
+    <p style="font-size:20px;font-weight:bold;color:#444;">FoodWater 앱 로딩 중...</p>
+  </div>
+
+  <div class="container">
+    <h2>메이플랜드 메소 ↔ 현금 ↔ 월드코인 계산기</h2>
+
+    <label for="rate">환율 (100만 메소당 원):</label>
+    <input type="number" id="rate" value="3500" />
+
+    <label for="coinRate">월드코인 1개당 메소:</label>
+    <input type="number" id="coinRate" value="2300" />
+
+    <hr />
+
+    <label for="meso">메소 입력:</label>
+    <input type="number" id="meso" placeholder="메소 금액 입력" oninput="updateLabel('meso', 'mesoLabel', '메소')" />
+    <div class="label-result" id="mesoLabel"></div>
+    <button onclick="mesoToCashAndCoin()">메소 → 현금/코인</button>
+
+    <label for="cash">현금 입력 (원):</label>
+    <input type="number" id="cash" placeholder="원 단위 금액 입력" oninput="updateLabel('cash', 'cashLabel', '원')" />
+    <div class="label-result" id="cashLabel"></div>
+    <button onclick="cashToMesoAndCoin()">현금 → 메소/코인</button>
+
+    <label for="coin">월드코인 입력 (개):</label>
+    <input type="number" id="coin" placeholder="코인 개수 입력" oninput="updateLabel('coin', 'coinLabel', '코인')" />
+    <div class="label-result" id="coinLabel"></div>
+    <button onclick="coinToMesoAndCash()">코인 → 메소/현금</button>
+
+    <div class="result" id="result"></div>
+    <div class="footer">Made by FoodWater</div>
+  </div>
+
+  <script>
+    // Splash 2초
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        const splash = document.getElementById('splash');
+        if (splash) splash.style.display = 'none';
+      }, 2000);
+    });
+
+    function formatKoreanAmount(n, unit = '') {
+      const units = ['', '만', '억', '조', '경'];
+      let result = ''; let i = 0;
+      while (n > 0) {
+        const part = n % 10000;
+        if (part > 0) result = part.toLocaleString() + units[i] + ' ' + result;
+        n = Math.floor(n / 10000); i++;
+      }
+      return result.trim() + (unit ? ' ' + unit : '');
+    }
+
+    function updateLabel(inputId, labelId, unitName) {
+      const val = parseInt(document.getElementById(inputId).value);
+      const label = document.getElementById(labelId);
+      label.textContent = isNaN(val) || val === 0 ? '' : '➡ ' + formatKoreanAmount(val, unitName);
+    }
+
+    function mesoToCashAndCoin() {
+      let meso = parseInt(document.getElementById('meso').value);
+      let rate = parseFloat(document.getElementById('rate').value);
+      let coinRate = parseFloat(document.getElementById('coinRate').value);
+      if (isNaN(meso) || isNaN(rate) || isNaN(coinRate)) { document.getElementById('result').innerHTML = "메소와 환율을 올바르게 입력하세요."; return; }
+      let price = (meso / 1000000) * rate, coins = meso / coinRate;
+      document.getElementById('result').innerHTML =
+        `💰 ${meso.toLocaleString()} 메소 = 약 ${price.toLocaleString()} 원 = 약 ${coins.toLocaleString()} 코인\n` +
+        `➡ ${formatKoreanAmount(meso, '메소')}\n` +
+        `➡ ${formatKoreanAmount(Math.round(price), '원')}\n` +
+        `➡ ${formatKoreanAmount(Math.round(coins), '코인')}`;
+    }
+
+    function cashToMesoAndCoin() {
+      let cash = parseFloat(document.getElementById('cash').value);
+      let rate = parseFloat(document.getElementById('rate').value);
+      let coinRate = parseFloat(document.getElementById('coinRate').value);
+      if (isNaN(cash) || isNaN(rate) || isNaN(coinRate)) { document.getElementById('result').innerHTML = "현금과 환율을 올바르게 입력하세요."; return; }
+      let meso = (cash / rate) * 1000000, coins = meso / coinRate;
+      document.getElementById('result').innerHTML =
+        `💰 ${cash.toLocaleString()} 원 = 약 ${meso.toLocaleString()} 메소 = 약 ${coins.toLocaleString()} 코인\n` +
+        `➡ ${formatKoreanAmount(Math.round(meso), '메소')}\n` +
+        `➡ ${formatKoreanAmount(Math.round(cash), '원')}\n` +
+        `➡ ${formatKoreanAmount(Math.round(coins), '코인')}`;
+    }
+
+    function coinToMesoAndCash() {
+      let coin = parseFloat(document.getElementById('coin').value);
+      let rate = parseFloat(document.getElementById('rate').value);
+      let coinRate = parseFloat(document.getElementById('coinRate').value);
+      if (isNaN(coin) || isNaN(rate) || isNaN(coinRate)) { document.getElementById('result').innerHTML = "코인 수를 올바르게 입력하세요."; return; }
+      let meso = coin * coinRate, cash = (meso / 1000000) * rate;
+      document.getElementById('result').innerHTML =
+        `💰 ${coin.toLocaleString()} 코인 = 약 ${meso.toLocaleString()} 메소 = 약 ${cash.toLocaleString()} 원\n` +
+        `➡ ${formatKoreanAmount(Math.round(meso), '메소')}\n` +
+        `➡ ${formatKoreanAmount(Math.round(cash), '원')}\n` +
+        `➡ ${formatKoreanAmount(Math.round(coin), '코인')}`;
+    }
+  </script>
+</body>
+</html>
